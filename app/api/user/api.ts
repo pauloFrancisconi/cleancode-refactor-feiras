@@ -1,77 +1,41 @@
-// api/user/api.ts
+import { API_URL } from '../../config/env';
+import { Feira, Evento, ApiResponse } from '../../types/models';
 
-export interface Feira { 
-    id: number;
-    nome: string;
-    local: string;
-    data: Date;
-    descricao: string;
-    imagemId: number;
-}
+export type { Feira, Evento };
 
-export interface Evento { 
-    id: number;
-    data: Date;
-}
+export const fetchPublicFeiras = async (): Promise<Feira[]> => {
+  const response = await fetch(`${API_URL}/feiras`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+  });
 
-interface ApiResponse<T> { 
-    success: boolean;
-    message: string;
-    total: number;
-    hasNext: boolean;
-    content: T[];
-}
+  const data: ApiResponse<Feira> = await response.json();
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://feira.mateuslh.com/api";
+  if (!data.success) {
+    throw new Error(`Erro ao buscar feiras: ${data.message}`);
+  }
 
-export const fetchPublicFeiras = async (): Promise<Feira[]> => { 
-    try {
-        const response = await fetch(`${API_BASE_URL}/feiras`, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        });
-
-        const data: ApiResponse<Feira> = await response.json(); 
-
-        if (!data.success) {
-            throw new Error(`Erro ao buscar feiras: ${data.message}`);
-        }
-
-        return data.content.map((feira) => ({
-            ...feira,
-            data: new Date(feira.data),
-        }));
-    } catch (error) {
-        console.error("Erro ao buscar feiras públicas:", error);
-        throw error;
-    }
+  return data.content.map((feira) => ({
+    ...feira,
+    data: feira.data ? new Date(feira.data) : undefined,
+  }));
 };
 
-export const fetchPublicEventosByFeiraId = async (feiraId: number): Promise<Evento[]> => { 
-    try {
-        const response = await fetch(`${API_BASE_URL}/feiras/${feiraId}/eventos`, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        });
+export const fetchPublicEventosByFeiraId = async (feiraId: number): Promise<Evento[]> => {
+  const response = await fetch(`${API_URL}/feiras/${feiraId}/eventos`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' },
+  });
 
-        const data: ApiResponse<Evento> = await response.json(); 
+  const data: ApiResponse<Evento> = await response.json();
 
-        if (!data.success) {
-            throw new Error(`Erro ao buscar eventos da feira ${feiraId}: ${data.message}`);
-        }
+  if (!data.success) {
+    throw new Error(`Erro ao buscar eventos da feira ${feiraId}: ${data.message}`);
+  }
 
-        return data.content.map((evento) => ({
-            ...evento,
-            data: new Date(evento.data),
-        }));
-    } catch (error) {
-        console.error(`Erro ao buscar eventos para a feira ${feiraId}:`, error);
-        throw error;
-    }
+  return data.content.map((evento) => ({
+    ...evento,
+    data: new Date(evento.data),
+    feiraId,
+  }));
 };
-
-// Certifique-se de que você está exportando as funções corretamente
